@@ -78,6 +78,7 @@
 #define CRD_MAXFLDSIZE 32 /* longest possible field + 1 = 31 byte field */
 #define CRD_CSV_PATH_SIZE 1024
 #define CRD_MAX_REG_ACCESS_BLOCK 256
+#define CRD_READ_CHUNK_DWORDS 4096
 
 #define CRD_CSV_SUFFIX ".csv"
 #define CRD_XZ_SUFFIX ".xz"
@@ -336,6 +337,7 @@ int crd_dump_data(IN crd_ctxt_t* context, OUT crd_dword_t* dword_arr, IN crd_cal
     u_int32_t i = 0;
     u_int32_t j = 0;
     u_int32_t rc;
+    u_int32_t chunk_len;
     u_int32_t addr;
     u_int32_t cause_reg = 0;
 
@@ -365,14 +367,25 @@ int crd_dump_data(IN crd_ctxt_t* context, OUT crd_dword_t* dword_arr, IN crd_cal
         }
         memset(data, 0, context->blocks[i].len * sizeof(u_int32_t));
 
-        rc = mread4_block(context->mf, context->blocks[i].addr, (u_int32_t*)data,
-                          context->blocks[i].len * sizeof(u_int32_t));
-        if (context->blocks[i].len * sizeof(u_int32_t) != rc)
+        for (j = 0; j < context->blocks[i].len; j += CRD_READ_CHUNK_DWORDS)
         {
-            sprintf(crd_error, "Cr read (0x%08x) failed: %s(%d)", context->blocks[i].addr, strerror(errno),
-                    (u_int32_t)errno);
-            free(data);
-            return CRD_CR_READ_ERR;
+            if (mft_signal_is_fired())
+            {
+                free(data);
+                return CRD_SIGNAL_INTERRUPTED;
+            }
+            chunk_len = context->blocks[i].len - j;
+            if (chunk_len > CRD_READ_CHUNK_DWORDS)
+            {
+                chunk_len = CRD_READ_CHUNK_DWORDS;
+            }
+            rc = mread4_block(context->mf, context->blocks[i].addr + j * sizeof(u_int32_t), (u_int32_t*)data + j, chunk_len * sizeof(u_int32_t));
+            if (chunk_len * sizeof(u_int32_t) != rc)
+            {
+                sprintf(crd_error, "Cr read (0x%08x) failed: %s(%d)", context->blocks[i].addr, strerror(errno), (u_int32_t)errno);
+                free(data);
+                return CRD_CR_READ_ERR;
+            }
         }
 
         for (j = 0; j < context->blocks[i].len; j++)
