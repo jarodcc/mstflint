@@ -56,6 +56,8 @@ MSTFLINT Package - Firmware Burning and Diagnostics Tools
     a) Build the mstflint utility. This package is built using a standard
        autotools method.
 
+       Requires the expat development package (expat-devel, or libexpat1-dev on DEB based OS).
+
 	   NOTE: if you are trying to build from the GitHub repository, need to run ./autogen.sh first.
 
        Example:

@@ -42,9 +42,7 @@ AM_CPPFLAGS = \
     -I$(top_srcdir)/ext_libs/sole \
     $(openssl_CFLAGS)
 
-XML_FLAGS = -DUSE_XML -DLIBXML_STATIC
-
-AM_CXXFLAGS = -Wall -W -g -MP -MD -pipe $(COMPILER_FPIC) $(XML_FLAGS)
+AM_CXXFLAGS = -Wall -W -g -MP -MD -pipe $(COMPILER_FPIC)
 
 noinst_LIBRARIES = libmstdpa.a
 
@@ -58,7 +56,7 @@ libmstdpa_a_SOURCES = \
     dpaAppStructHeader.cpp \
     dpaAppStructHeader.h
 
-libmstdpa_a_CXXFLAGS = -Wall -W -g -MP -MD -pipe $(COMPILER_FPIC) $(XML_FLAGS)
+libmstdpa_a_CXXFLAGS = -Wall -W -g -MP -MD -pipe $(COMPILER_FPIC)
 
 libmstdpa_a_DEPENDENCIES = $(top_builddir)/mft_utils/libmftutils.la
 
@@ -88,7 +86,7 @@ mstdpa_SOURCES = \
     mlxdpa_utils.cpp \
     mlxdpa_utils.h
 
-mstdpa_CXXFLAGS = -Wall -W -g -MP -MD -pipe $(COMPILER_FPIC) $(XML_FLAGS)
+mstdpa_CXXFLAGS = -Wall -W -g -MP -MD -pipe $(COMPILER_FPIC)
 
 mstdpa_LDADD = \
     $(top_builddir)/cmdparser/libcmdparser.a \
