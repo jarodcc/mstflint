@@ -36,6 +36,7 @@
  */
 
 #include <stdio.h>
+#include <algorithm>
 #include <string>
 #include <vector>
 #include <map>
@@ -167,7 +168,7 @@ bool PldmPkg::unpack(PldmBuffer& buff)
     }
 
     buff.read(componentImageCount);
-    for (u_int8_t i = 0; i < componentImageCount; i++)
+    for (u_int16_t i = 0; i < componentImageCount; i++)
     {
         PldmComponenetImage* componentImage = new PldmComponenetImage();
         if (!componentImage->unpack(buff, pldmRevision, spc6Device))
@@ -179,7 +180,25 @@ bool PldmPkg::unpack(PldmBuffer& buff)
         componentImages.push_back(componentImage);
     }
     buff.read(packageHeaderChecksum);
-    return !buff.overflowed();
+    if (buff.overflowed())
+    {
+        return false;
+    }
+    // Readers index componentImages by the record bitmap, so the bitmap and the images must match here.
+    auto appliesMissingComponent = [this](const PldmDevIdRecord* record)
+    {
+        std::vector<u_int8_t> indexes = record->getComponentsIndexes();
+        return std::find(indexes.begin() + std::min<size_t>(componentImageCount, indexes.size()), indexes.end(), 1) !=
+               indexes.end();
+    };
+    if (componentImageCount > componentBitmapBitLength ||
+        std::any_of(deviceIDRecords.begin(), deviceIDRecords.end(), appliesMissingComponent) ||
+        std::any_of(downstreamDeviceRecords.begin(), downstreamDeviceRecords.end(), appliesMissingComponent))
+    {
+        reset();
+        return false;
+    }
+    return true;
 }
 
 bool PldmPkg::getMainComponentNameByPsid(const std::string& psid, std::string& component) const
